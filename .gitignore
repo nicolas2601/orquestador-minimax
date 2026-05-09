@@ -1,0 +1,35 @@
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Node / TS
+node_modules/
+dist/
+build/
+.next/
+*.tsbuildinfo
+pnpm-lock.yaml.bak
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Vector DBs / local data
+*.db
+*.duckdb
+*.sqlite
+*.sqlite3
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+logs/

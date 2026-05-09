@@ -35,14 +35,14 @@
 
 Mismo equipo que viene del Hackathon Nacional Colombia 5.0 Ronda 1 + Ronda 2. Los 4 integrantes ya colaboraron exitosamente en plataforma deployada self-hosted.
 
-| Integrante | GitHub | Rol propuesto en GobIA Auditor |
-|---|---|---|
-| **Nicolás Moreno** | [@nicolas2601](https://github.com/nicolas2601) | Capitán · Backend del orquestador · Infra · Pitch técnico |
-| **Paula Saavedra** | [@Paulasaah](https://github.com/Paulasaah) | Validación de outputs · QA de scoring · Cross-check anomalías |
-| **Andre Julián** | [@Andrejulian21](https://github.com/Andrejulian21) | Frontend del visor de contratos auditados · UI de score |
-| **Nathalia Quintero** | [@NathQuintero](https://github.com/NathQuintero) | UX · Diseño de prompts · Documentación · Storyboard del pitch |
+| Integrante | GitHub | Track | Rol Day 2 (3h timeboxed) |
+|---|---|---|---|
+| **Nicolás Moreno** | [@nicolas2601](https://github.com/nicolas2601) | 🟦 Backend | Capitán · Orquestador + Aggregator · Infra · Pitch técnico |
+| **Andre Julián** | [@Andrejulian21](https://github.com/Andrejulian21) | 🟦 Backend | Tools (SECOP API) + 2 Auditores (Modalidad + Semántico) |
+| **Paula Saavedra** | [@Paulasaah](https://github.com/Paulasaah) | 🟧 Frontend | Integración API real · Estados (loading/error) · Validación QA |
+| **Keren** *(handle a confirmar — antes en Day 1 figuraba Nathalia Quintero como [@NathQuintero](https://github.com/NathQuintero))* | TBD | 🟧 Frontend | Componentes shadcn (ScoreCard, AlertList) · Polish · Storyboard pitch |
 
-> Roles tentativos — se ajustan según avance la fase SDD.
+> **Tracks paralelos** (decisión 2026-05-09): Backend (Nicolás+Andre) y Frontend (Paula+Keren) trabajan en paralelo durante las 3h. Sync points cada 60min. Ver `WORKFLOW.md` para timeboxing detallado.
 
 ---
 
