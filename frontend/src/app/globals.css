@@ -4,12 +4,30 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * CLARA — Design tokens
+ *
+ * Paleta ciudadana, NO SaaS:
+ *   · base off-white cálido (no blanco neón)
+ *   · primario verde menta moderado (confianza ciudadana)
+ *   · alerta media naranja terroso (NO rojo neón)
+ *   · alerta alta rojo apagado
+ *   · grises tibios para texto secundario
+ *
+ * Tipografía Geist (heredada de layout.tsx) con line-height generoso y
+ * `--clara-prose-*` para los markdown rendereados.
+ *
+ * Las CSS vars de shadcn (--background, --primary, etc.) están sobreescritas
+ * con la paleta CLARA. Eso hace que TODOS los primitivos shadcn (Button,
+ * Card, Badge, Alert, Skeleton) hereden la voz visual sin tocar su código.
+ * ──────────────────────────────────────────────────────────────────────── */
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,6 +57,21 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
+  /* CLARA — semánticos propios para señales y warm surfaces */
+  --color-clara-surface: var(--clara-surface);
+  --color-clara-surface-2: var(--clara-surface-2);
+  --color-clara-border: var(--clara-border);
+  --color-clara-text-soft: var(--clara-text-soft);
+  --color-clara-primary: var(--clara-primary);
+  --color-clara-primary-soft: var(--clara-primary-soft);
+  --color-clara-warning: var(--clara-warning);
+  --color-clara-warning-soft: var(--clara-warning-soft);
+  --color-clara-danger: var(--clara-danger);
+  --color-clara-danger-soft: var(--clara-danger-soft);
+  --color-clara-low: var(--clara-low);
+  --color-clara-low-soft: var(--clara-low-soft);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,72 +82,135 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Base cálida — NO blanco puro, cremoso */
+  --background: oklch(0.985 0.005 85);
+  --foreground: oklch(0.205 0.015 195);
+
+  --card: oklch(1 0.002 95);
+  --card-foreground: oklch(0.205 0.015 195);
+
+  --popover: oklch(1 0.002 95);
+  --popover-foreground: oklch(0.205 0.015 195);
+
+  /* Primario verde menta CLARA — confianza, no fintech */
+  --primary: oklch(0.58 0.095 175);
+  --primary-foreground: oklch(0.99 0.005 175);
+
+  --secondary: oklch(0.955 0.008 90);
+  --secondary-foreground: oklch(0.265 0.015 195);
+
+  --muted: oklch(0.955 0.008 90);
+  --muted-foreground: oklch(0.485 0.014 200);
+
+  --accent: oklch(0.93 0.03 175);
+  --accent-foreground: oklch(0.32 0.06 175);
+
+  /* Destructivo — rojo apagado, NO rojo neón */
+  --destructive: oklch(0.55 0.16 25);
+
+  --border: oklch(0.92 0.008 90);
+  --input: oklch(0.94 0.008 90);
+  --ring: oklch(0.62 0.085 175);
+
+  --chart-1: oklch(0.6 0.09 175);
+  --chart-2: oklch(0.65 0.13 60);
+  --chart-3: oklch(0.55 0.16 25);
+  --chart-4: oklch(0.55 0.05 200);
+  --chart-5: oklch(0.4 0.04 200);
+
+  --radius: 0.75rem;
+
+  /* Sidebar — no usado en CLARA pero shadcn lo espera */
+  --sidebar: oklch(0.975 0.005 85);
+  --sidebar-foreground: oklch(0.205 0.015 195);
+  --sidebar-primary: oklch(0.58 0.095 175);
+  --sidebar-primary-foreground: oklch(0.99 0.005 175);
+  --sidebar-accent: oklch(0.955 0.008 90);
+  --sidebar-accent-foreground: oklch(0.265 0.015 195);
+  --sidebar-border: oklch(0.92 0.008 90);
+  --sidebar-ring: oklch(0.62 0.085 175);
+
+  /* CLARA semánticos — superficies y señales */
+  --clara-surface: oklch(0.985 0.005 85);
+  --clara-surface-2: oklch(0.97 0.008 85);
+  --clara-border: oklch(0.92 0.008 90);
+  --clara-text-soft: oklch(0.45 0.014 200);
+
+  --clara-primary: oklch(0.58 0.095 175);
+  --clara-primary-soft: oklch(0.93 0.03 175);
+
+  /* Severidad media — naranja terroso (#D97706 vibe) */
+  --clara-warning: oklch(0.65 0.13 60);
+  --clara-warning-soft: oklch(0.95 0.04 65);
+
+  /* Severidad alta — rojo apagado (#B91C1C vibe) */
+  --clara-danger: oklch(0.55 0.16 25);
+  --clara-danger-soft: oklch(0.95 0.035 25);
+
+  /* Severidad baja — verde menta más suave */
+  --clara-low: oklch(0.6 0.085 165);
+  --clara-low-soft: oklch(0.95 0.025 165);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  --background: oklch(0.165 0.012 200);
+  --foreground: oklch(0.97 0.005 85);
+
+  --card: oklch(0.22 0.013 200);
+  --card-foreground: oklch(0.97 0.005 85);
+
+  --popover: oklch(0.22 0.013 200);
+  --popover-foreground: oklch(0.97 0.005 85);
+
+  --primary: oklch(0.7 0.085 175);
+  --primary-foreground: oklch(0.18 0.013 200);
+
+  --secondary: oklch(0.27 0.013 200);
+  --secondary-foreground: oklch(0.97 0.005 85);
+
+  --muted: oklch(0.27 0.013 200);
+  --muted-foreground: oklch(0.72 0.014 200);
+
+  --accent: oklch(0.32 0.04 175);
+  --accent-foreground: oklch(0.92 0.025 175);
+
+  --destructive: oklch(0.65 0.16 22);
+
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.6 0.085 175);
+
+  --chart-1: oklch(0.7 0.085 175);
+  --chart-2: oklch(0.7 0.13 60);
+  --chart-3: oklch(0.65 0.16 25);
+  --chart-4: oklch(0.6 0.05 200);
+  --chart-5: oklch(0.5 0.04 200);
+
+  --sidebar: oklch(0.22 0.013 200);
+  --sidebar-foreground: oklch(0.97 0.005 85);
+  --sidebar-primary: oklch(0.7 0.085 175);
+  --sidebar-primary-foreground: oklch(0.18 0.013 200);
+  --sidebar-accent: oklch(0.27 0.013 200);
+  --sidebar-accent-foreground: oklch(0.97 0.005 85);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.6 0.085 175);
+
+  --clara-surface: oklch(0.165 0.012 200);
+  --clara-surface-2: oklch(0.22 0.013 200);
+  --clara-border: oklch(1 0 0 / 12%);
+  --clara-text-soft: oklch(0.72 0.014 200);
+
+  --clara-primary: oklch(0.7 0.085 175);
+  --clara-primary-soft: oklch(0.32 0.04 175);
+
+  --clara-warning: oklch(0.7 0.13 60);
+  --clara-warning-soft: oklch(0.32 0.05 60);
+
+  --clara-danger: oklch(0.65 0.16 22);
+  --clara-danger-soft: oklch(0.3 0.06 22);
+
+  --clara-low: oklch(0.7 0.085 165);
+  --clara-low-soft: oklch(0.3 0.04 165);
 }
 
 @layer base {
@@ -123,8 +219,48 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+    line-height: 1.6;
   }
   html {
     @apply font-sans;
+  }
+  /* Headings tighter line-height para jerarquía */
+  h1, h2, h3, h4 {
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  /* Prose styling para markdown del CitizenOutput */
+  .clara-prose {
+    @apply text-base leading-relaxed text-foreground;
+  }
+  .clara-prose p {
+    @apply mb-3 last:mb-0;
+  }
+  .clara-prose strong {
+    @apply font-semibold text-foreground;
+  }
+  .clara-prose ul {
+    @apply list-disc pl-5 my-3 space-y-1;
+  }
+  .clara-prose ol {
+    @apply list-decimal pl-5 my-3 space-y-1;
+  }
+  .clara-prose code {
+    @apply rounded bg-muted px-1 py-0.5 text-[0.9em] font-mono;
+  }
+  .clara-prose a {
+    @apply underline decoration-clara-primary/40 underline-offset-4 hover:decoration-clara-primary;
+  }
+  /* prefers-reduced-motion — desactivamos animaciones globales */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

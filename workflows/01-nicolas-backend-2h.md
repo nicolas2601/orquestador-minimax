@@ -30,8 +30,9 @@ export ANTHROPIC_MODEL="MiniMax-M2.7"
 curl -s https://api-ronda2.tikno.pro/health | jq
 # Debe responder {"status":"ok","db":true,"snapshot":"2026-05-06"}
 
-# 5. Bun runtime
-bun --version || curl -fsSL https://bun.sh/install | bash
+# 5. Node 20+ y pnpm
+node --version       # debe ser >= 20
+pnpm --version || npm install -g pnpm
 ```
 
 Pega esto en Claude Code para arrancar:
@@ -79,7 +80,7 @@ ANTES de generar código, invoca:
 3. mcp__context7__query-docs con ese id, query: "create agent with tools and sub-agents"
 
 NO generes lógica todavía — solo scaffold + deps + comentarios "// TODO: bloque N".
-Después haz `bun install` y verificá `bun run --bun tsc --noEmit` que compila vacío.
+Después haz `cd backend && pnpm install` y verificá `pnpm typecheck` que compila vacío.
 ```
 
 **Skills/Agents a invocar**:
@@ -92,8 +93,8 @@ Después haz `bun install` y verificá `bun run --bun tsc --noEmit` que compila 
 - `hono` — endpoints minimal en TS
 
 **DoD del bloque**:
-- [ ] `bun install` corre sin error
-- [ ] `bun run tsc --noEmit` pasa
+- [ ] `pnpm install` corre sin error en backend/
+- [ ] `pnpm typecheck` pasa
 - [ ] `git add . && git commit -m "chore: backend scaffold"` con co-authors
 - [ ] Publicado en `main` (Julián hace `git pull` y arranca su bloque 1)
 
@@ -144,7 +145,7 @@ ANTES:
 - Skill("strict-tdd") y aplicalo: 1 test antes de cada función
 - mcp__context7__query-docs zod para .describe() y z.infer
 
-Tests en tests/aggregator.test.ts con bun test.
+Tests en tests/aggregator.test.ts con `pnpm test` (usa node --test + tsx).
 NO uses 'any' ni 'as'. Strict mode obligatorio.
 ```
 
@@ -156,7 +157,7 @@ NO uses 'any' ni 'as'. Strict mode obligatorio.
 **Sync point T+15**: cuando termines `src/schemas/audit.ts`, hacé `git push` y **avisá en el chat del equipo** para que Paula lo importe.
 
 **DoD del bloque**:
-- [ ] `bun test tests/aggregator.test.ts` pasa
+- [ ] `pnpm test` (incluye tests/aggregator.test.ts) pasa
 - [ ] `tsc --noEmit` pasa
 - [ ] Commit + push: `feat(schemas): zod schemas + aggregator logic`
 
@@ -231,14 +232,14 @@ TAREA A: src/api/audit.ts (servidor Hono)
 TAREA B: src/api/server.ts arranca Hono en puerto 8787
 TAREA C: README.md actualizado con:
   - export ANTHROPIC_* (3 vars)
-  - bun run dev
+  - cd backend && pnpm dev   (tsx watch src/server.ts en :8787)
   - curl POST de ejemplo con 3 NITs reales:
     · 890201213 (Alcaldía Bucaramanga) [verificar NIT real con curl al endpoint /api/v1/entidades/{nit}]
     · 890501434 (Floridablanca, verificar)
     · 890205565 (Gobernación Santander, verificar)
 
 TAREA D: Smoke E2E
-- Arrancar bun run dev
+- Arrancar `cd backend && pnpm dev` (puerto 8787)
 - curl POST /audit con cada NIT
 - Validar que la respuesta cumple AuditResponseSchema
 - Si falla algún NIT → debug rápido o caché manual

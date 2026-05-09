@@ -1,65 +1,135 @@
-import Image from "next/image";
+"use client"
+
+import { useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
+
+import CitizenLayout from "@/components/CitizenLayout"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  SAMPLE_NITS,
+  isValidNitFormat,
+  normalizeNitInput,
+} from "@/lib/sample-nits"
 
 export default function Home() {
+  const router = useRouter()
+  const [nit, setNit] = useState("")
+  const [error, setError] = useState<string | null>(null)
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const normalized = normalizeNitInput(nit)
+    if (!isValidNitFormat(normalized)) {
+      setError("El NIT debe tener entre 8 y 15 dígitos.")
+      return
+    }
+    setError(null)
+    router.push(`/clara/${normalized}`)
+  }
+
+  function handleChipClick(target: string) {
+    setError(null)
+    router.push(`/clara/${target}`)
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <CitizenLayout>
+      <section className="flex flex-col">
+        <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+          ¿Qué hace tu alcaldía con tu plata?
+        </h1>
+        <p className="mt-4 text-base sm:text-lg text-clara-text-soft max-w-prose">
+          Escribí el NIT de tu alcaldía o gobernación. CLARA revisa los
+          contratos públicos del SECOP II y te explica, en lenguaje plano,
+          si hay algo raro con tu plata pública.
+        </p>
+
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col sm:flex-row gap-2 max-w-md mt-8"
+          noValidate
+        >
+          <label htmlFor="nit-input" className="sr-only">
+            NIT de la entidad pública
+          </label>
+          <Input
+            id="nit-input"
+            name="nit"
+            value={nit}
+            onChange={(e) => {
+              setNit(e.target.value)
+              if (error) setError(null)
+            }}
+            placeholder="NIT (ej. 890201213)"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "nit-error" : undefined}
+            className="flex-1"
+          />
+          <Button type="submit" size="lg">
+            Analizar
+          </Button>
+        </form>
+
+        {error ? (
+          <p
+            id="nit-error"
+            role="alert"
+            className="mt-2 text-sm text-clara-danger"
+          >
+            {error}
           </p>
+        ) : null}
+
+        <div className="mt-8">
+          <p className="text-sm text-clara-text-soft mb-3">
+            ¿No tenés un NIT a mano? Probá con uno de estos:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {SAMPLE_NITS.map((s) => (
+              <button
+                key={s.nit}
+                type="button"
+                onClick={() => handleChipClick(s.nit)}
+                className="text-left rounded-xl border border-clara-border bg-card px-4 py-3 transition-all hover:border-clara-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+                aria-label={`Analizar ${s.nombre}, NIT ${s.nit}`}
+              >
+                <span className="block text-sm font-medium text-foreground">
+                  {s.nombre}
+                </span>
+                <span className="block text-xs text-clara-text-soft">
+                  NIT {s.nit} · {s.hint}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+
+        <Card className="mt-12">
+          <CardContent className="py-6">
+            <h2 className="text-base font-semibold mb-3 text-foreground">
+              Cómo funciona
+            </h2>
+            <ol className="space-y-2 text-sm text-clara-text-soft list-decimal pl-5">
+              <li>
+                Buscamos los contratos públicos de la entidad en el SECOP II.
+              </li>
+              <li>
+                Revisamos 3 señales: objeto vago, mismo contratista en muchas
+                entidades, sobrecostos vs vecinos.
+              </li>
+              <li>
+                Te lo contamos en español plano y te damos un derecho de
+                petición listo para imprimir.
+              </li>
+            </ol>
+          </CardContent>
+        </Card>
+      </section>
+    </CitizenLayout>
+  )
 }
