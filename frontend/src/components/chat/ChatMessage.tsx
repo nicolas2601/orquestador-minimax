@@ -133,9 +133,9 @@ function copyForError(variant: ErrorVariant): ErrorCopy {
     case "timeout":
       return {
         variant: "warning",
-        title: "El análisis tomó más de lo normal",
+        title: "El análisis tardó más de lo esperado",
         description:
-          "Se demoró más de 15 segundos. Probá con otro NIT o esperá un momento.",
+          "Probá refrescar o intentá con otro NIT.",
       }
     case "network":
       return {
@@ -197,9 +197,12 @@ function AssistantBody({
   switch (message.status) {
     case "thinking":
       return (
-        <div className="flex items-center gap-2 pt-1.5 text-sm text-clara-text-soft">
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          <span>Revisando contratos…</span>
+        <div className="flex items-start gap-2 pt-1.5 text-sm text-clara-text-soft">
+          <Loader2 className="size-4 animate-spin shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            Estoy revisando los contratos públicos. Esto puede tomar hasta 90
+            segundos porque consulto datos.gov.co y resumo en lenguaje claro.
+          </span>
           <span className="sr-only">CLARA está pensando.</span>
         </div>
       )

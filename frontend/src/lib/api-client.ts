@@ -2,7 +2,7 @@
  * CLARA — cliente HTTP tipado del endpoint POST /audit.
  *
  * Responsabilidades:
- *   1. POST con AbortController (timeout 15s).
+ *   1. POST con AbortController (timeout 120s — MiniMax M2.7 puede tardar 30-90s).
  *   2. Validación Zod del body de respuesta antes de retornar.
  *   3. Errores tipados (clases que `<ClaraView>` discrimina con instanceof).
  *   4. Lectura de NEXT_PUBLIC_API_URL con fallback dev.
@@ -17,7 +17,7 @@ import {
   type ApiErrorBody,
 } from './schemas';
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_TIMEOUT_MS = 120_000;
 
 /** Endpoint del backend. NO hardcoded — viene del .env.local. */
 function getApiBaseUrl(): string {
@@ -39,7 +39,7 @@ export class NetworkError extends Error {
 
 export class TimeoutError extends Error {
   constructor() {
-    super('La auditoría está tomando más de 15 segundos.');
+    super('El análisis tardó más de lo esperado. Probá refrescar o intentá con otro NIT.');
     this.name = 'TimeoutError';
   }
 }
