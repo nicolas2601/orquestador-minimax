@@ -1,28 +1,37 @@
-# Env / secrets
+# Env / secrets — NUNCA commitear
 .env
 .env.*
 !.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
 
-# Node / TS
+# Node / pnpm / TS
 node_modules/
+**/node_modules/
 dist/
 build/
 .next/
+out/
 *.tsbuildinfo
-pnpm-lock.yaml.bak
+pnpm-debug.log*
+.turbo/
 
-# Python
+# Python (legacy del hackaton si aparece)
 __pycache__/
 *.py[cod]
 .venv/
 venv/
-*.egg-info/
 
-# Vector DBs / local data
+# Vector DBs / local data (legacy)
 *.db
 *.duckdb
 *.sqlite
 *.sqlite3
+ruvector.db
 
 # OS / editor
 .DS_Store
@@ -33,3 +42,7 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Coverage
+coverage/
+.nyc_output/
