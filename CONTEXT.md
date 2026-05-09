@@ -1,11 +1,14 @@
-# CONTEXT.md — GobIA Auditor (orquestador MiniMax + swarm)
+# CONTEXT.md — CLARA · Orquestador MiniMax + Swarm de Agentes
 
-> **Propósito de este documento**: handoff completo a otro modelo (Claude / GPT / Gemini / MiniMax) para iniciar la fase de **SDD (Spec-Driven Development) + OpenSpecs**. Contiene reto del hackatón, equipo, entregables, background, visión, stack candidato y plan. Es el único archivo del repo a la fecha — todo lo demás se construye desde cero a partir de aquí.
+> **Producto**: **CLARA** — *Contratos en Lenguaje Real y Abierto*. Plataforma agentic con orquestador MiniMax M2.7 + swarm de sub-agentes que **traduce los contratos del SECOP II a lenguaje que cualquier ciudadano entiende**, le muestra los riesgos del contrato en su texto real, los compara con vecinos, y le genera herramientas de acción concreta (derecho de petición, veeduría, denuncia).
+>
+> **Propósito de este documento**: handoff completo a CUALQUIER agente (Claude / sub-agentes / SDD orchestrator / sesiones futuras) para entender el producto, la infra y los workflows. Mantiene TODO el stack técnico (Claude Agent SDK + MiniMax + swarm + OpenSpec/SDD/HDD) Y la visión ciudadana. La ejecución por integrante vive en `workflows/` (4 archivos individuales).
 
 **Fecha**: 2026-05-09
-**Estado**: pre-SDD (scope definido por el reto, sin specs aún)
+**Estado**: pre-implementación (scope definido, workflows asignados)
+**Foco**: SOLO desarrollo del software (NO pitch, NO storytelling, NO slides)
 **Repo local**: `/home/nicolas/orquestador-minimax/`
-**Repo remoto**: pendiente (GitHub repo aún no creado)
+**Repo remoto**: https://github.com/nicolas2601/orquestador-minimax (privado)
 
 ---
 
@@ -35,14 +38,14 @@
 
 Mismo equipo que viene del Hackathon Nacional Colombia 5.0 Ronda 1 + Ronda 2. Los 4 integrantes ya colaboraron exitosamente en plataforma deployada self-hosted.
 
-| Integrante | GitHub | Track | Rol Day 2 (3h timeboxed) |
-|---|---|---|---|
-| **Nicolás Moreno** | [@nicolas2601](https://github.com/nicolas2601) | 🟦 Backend | Capitán · Orquestador + Aggregator · Infra · Pitch técnico |
-| **Andre Julián** | [@Andrejulian21](https://github.com/Andrejulian21) | 🟦 Backend | Tools (SECOP API) + 2 Auditores (Modalidad + Semántico) |
-| **Paula Saavedra** | [@Paulasaah](https://github.com/Paulasaah) | 🟧 Frontend | Integración API real · Estados (loading/error) · Validación QA |
-| **Keren** *(handle a confirmar — antes en Day 1 figuraba Nathalia Quintero como [@NathQuintero](https://github.com/NathQuintero))* | TBD | 🟧 Frontend | Componentes shadcn (ScoreCard, AlertList) · Polish · Storyboard pitch |
+| Integrante | GitHub | Track | Tiempo | Rol en CLARA |
+|---|---|---|---|---|
+| **Nicolás Moreno** | [@nicolas2601](https://github.com/nicolas2601) | 🟦 Backend | **2h** | Capitán · Schemas Zod · Orquestador + Aggregator · Endpoint `POST /audit` |
+| **Julián** *(Andre Julián)* | [@Andrejulian21](https://github.com/Andrejulian21) | 🟦 Backend | **2h** | Tools (wrappers SECOP API) · 3 sub-agentes (Analizador / Traductor / Recomendador) |
+| **Paula Saavedra** | [@Paulasaah](https://github.com/Paulasaah) | 🟧 Frontend | **1.5h** | Integración API · Page `/clara/[nit]` · Estados loading/error · E2E |
+| **Nathalia Quintero** | [@NathQuintero](https://github.com/NathQuintero) | 🟧 Frontend | **1.5h** | Design tokens · Componente `<CitizenOutput>` (3 secciones) · Polish · A11y |
 
-> **Tracks paralelos** (decisión 2026-05-09): Backend (Nicolás+Andre) y Frontend (Paula+Keren) trabajan en paralelo durante las 3h. Sync points cada 60min. Ver `WORKFLOW.md` para timeboxing detallado.
+> **Tracks paralelos** (decisión 2026-05-09): Backend trabaja T+0..T+120, Frontend T+0..T+90 (termina antes para hacer smoke E2E con backend completo). **Workflows individuales** con prompts copy-paste-ready en `workflows/0[1-4]-<nombre>-*.md`.
 
 ---
 
@@ -149,20 +152,37 @@ docker exec roook084kg4owsgkcc8k08s8 psql -U postgres -d secop -c "..."
 
 ---
 
-## 3. Visión del Proyecto — GobIA Auditor
+## 3. Visión del Proyecto — CLARA
 
 ### One-liner
 
-> "Un orquestador MiniMax M2.7 que consume el SECOP II en vivo, despacha sub-agentes especialistas en paralelo, y emite por cada contrato un **score de riesgo 0-100** con las **señales de alerta concretas** que disparó."
+> "**CLARA** es un agente IA orquestador (MiniMax M2.7) que toma un NIT de entidad pública o un contrato del SECOP II y devuelve, en **lenguaje plano para cualquier ciudadano**: qué pasa con su plata, qué significa, y qué puede hacer al respecto. **No toma decisiones. No juzga. Te ayuda a entender y te da herramientas para actuar.**"
+
+### Audiencia objetivo (personas tipo)
+
+- **María**, vendedora en plaza de Bucaramanga — paga predial, no sabe por qué su calle no está pavimentada.
+- **Carlos**, líder comunal de Floridablanca — quiere fiscalizar pero el SECOP es jerga jurídica.
+- **Estudiante** universitaria — quiere denunciar pero no sabe leer un contrato público.
+- **600,000 habitantes de Bucaramanga** que pagan impuestos sin forma de saber si la plata se gasta bien.
+
+> **Non-goals (lo que CLARA NO es)**: NO es un dashboard con gráficos para ingenieros. NO es un chatbot genérico. NO es una herramienta para auditores ni órganos de control. NO es un score numérico técnico — es una **explicación humana + acciones concretas**.
+
+### Flujo en 4 pasos (contrato del producto)
+
+```
+1. PREGUNTAR  →  ciudadano escribe en sus palabras (NIT entidad o "mi alcaldía")
+2. ENTENDER   →  CLARA traduce el contrato a español plano + subraya partes sospechosas
+3. COMPARAR   →  CLARA pone en contexto (¿este valor es normal? ¿el contratista aparece en muchas entidades?)
+4. ACTUAR     →  CLARA genera derecho de petición personalizado + ruta de acción ciudadana
+```
 
 ### Por qué arquitectura agentic (no un solo prompt)
 
-Un único prompt LLM no escala bien para auditar contratos porque:
-1. Cada contrato tiene 84 campos → contexto largo, alucinaciones probables.
-2. Las señales de alerta son **heterogéneas**: unas son cuantitativas (Pareto, valor outlier), otras semánticas (objeto sospechoso), otras regulatorias (modalidad vs ley).
-3. Se necesitan **fuentes externas cruzadas** (RUES para validar NIT, histórico para comparar, etc.) — multi-tool calling.
+1. Cada contrato tiene 84 campos → contexto largo, alucinaciones probables con un solo prompt.
+2. Las 3 tareas (analizar / traducir / recomendar) son **heterogéneas en cognición**: detección requiere lógica + datos, traducción requiere voz + empatía, recomendación requiere conocimiento legal.
+3. Necesita cruzar **fuentes externas** (BD propia + RUES + plantillas legales) — multi-tool calling.
 
-→ **Swarm con orquestador** permite: 1 agente por familia de señal, paralelización, evidencia trazable por alerta.
+→ **Swarm con orquestador** permite: 1 sub-agente por tarea, paralelización, evidencia trazable.
 
 ---
 
@@ -261,7 +281,31 @@ Con esto:
 
 ---
 
-## 6. Señales de alerta concretas (heredadas del análisis Day 1)
+## 6. Señales de alerta — 3 simplificadas (scope MVP de 3h)
+
+> **Decisión 2026-05-09**: del análisis del Day 1 había 12 señales (S-01..S-12). Para el scope de 3h del Day 2, CLARA detecta **solo 3 señales**, las más memorables y demostrables. Las 12 originales quedan como spec extendida en `openspec/archived/12-señales-extendidas/` para post-hackatón.
+
+### Las 3 señales de CLARA
+
+| # | Señal | Detección técnica | Output ciudadano |
+|---|---|---|---|
+| **S-1** | **Objeto vago** — el contrato no dice qué se entrega | `objeto_del_contrato` matchea `%apoyo%gesti%n%`, `%fortalecimiento%institucional%`, `%servicios%profesionales%apoyo%` o similar | "Este contrato dice que sirve para 'apoyo a la gestión'. En lenguaje normal eso significa que NO se sabe qué se contrató ni cómo verificar si se cumplió." |
+| **S-2** | **Contratista en múltiples entidades** — la misma empresa/persona aparece en 3+ entidades simultáneas | `GROUP BY documento_proveedor HAVING COUNT(DISTINCT nit_entidad) >= 3` | "Este contratista tiene contratos en N entidades distintas a la vez. Cuando los mismos ganan en todas partes, no es coincidencia — vale la pena preguntar por qué." |
+| **S-3** | **Sobrecostos vs vecinos** — la entidad paga más que municipios cercanos del mismo departamento por el mismo tipo de contrato | Comparativa de `AVG(valor_del_contrato)` por `nombre_entidad` filtrando `tipo_de_contrato + departamento` | "Tu municipio paga $X promedio. El vecino paga $Y. Diferencia +Z%. Si los dos contratan lo mismo, deberías saber por qué la diferencia." |
+
+> Cuando las **3 señales coinciden en el mismo contrato** = candidato fuerte a auditoría ciudadana. El orquestador prioriza estos casos.
+
+### Datos contextuales de Santander (BD live, snapshot 2026-05-06)
+
+- 47,128 contratos · $4.41 billones COP · 197 entidades · 27,412 contratistas únicos
+- 87.01% son Prestación de Servicios (41,006 contratos)
+- 79.08% son por Contratación Directa (37,268 contratos)
+- 667 contratistas aparecen en 3+ entidades simultáneamente
+- Top contratistas multi-entidad reales: Cooperativa Integral CTA (51 contratos / 47 entidades), Servicios Integrados CTA (59 / 18), Jairo Osorio Caballero (66 / 21)
+
+> ⚠️ Hay datos en el manifiesto narrativo `CONTEXT(1).md` que difieren de la BD live (Bucaramanga vs Floridablanca, % PS, contratistas multi). Para CLARA usamos los datos de la BD live como fuente de verdad — son los que el endpoint puede reproducir en vivo.
+
+### (Archivado) — Las 12 señales originales (post-hackatón)
 
 Cada auditor especialista cubre 1-3 señales. **Estas señales NO se inventan** — vienen del análisis cuantitativo ya validado en `docs/INSIGHTS.md` del hackaton.
 
@@ -368,21 +412,26 @@ ANTHROPIC_BASE_URL=https://api.minimax.io/anthropic ruflo swarm init --topology 
 
 ---
 
-## 9. Definition of Done — entregables del hackatón
+## 9. Definition of Done — SOLO software (sin pitch)
 
-### Entregable 1 — Solución Tecnológica
+> Decisión 2026-05-09 del usuario: **el equipo se enfoca exclusivamente en el desarrollo del software**. NO se trabaja pitch, slides, ni storytelling en estas 3h.
 
-- [ ] Endpoint público `POST /audit` que recibe `{contract_id}` y devuelve JSON con score + señales + evidencia
-- [ ] Mínimo 4 señales de alerta funcionando con evidencia trazable
-- [ ] Frontend con visor de contrato + score visual (semáforo o barra) + lista de alertas
-- [ ] README con: arquitectura, cómo correr local, link a demo en vivo
-- [ ] Demo en vivo funcionando sobre 1 contrato real del SECOP
+### Software entregable
 
-### Entregable 2 — Pitch (5 min)
+- [ ] Endpoint `POST /audit` recibe `{nit_entidad}` o `{contract_id}` y devuelve JSON con bloques `{que_pasa, que_significa, que_podes_hacer, evidencia, derecho_peticion_md}`
+- [ ] Las 3 señales (S-1 vago / S-2 multi-entidad / S-3 sobrecostos) detectables con evidencia trazable a registro de la BD
+- [ ] Frontend en `/clara/[nit]` que renderiza el output narrativo en 3 secciones legibles + botón "Generar derecho de petición"
+- [ ] Plantilla de derecho de petición personalizada con datos del contrato sospechoso (nombre entidad, NIT, número contrato, fecha, valor)
+- [ ] README mínimo con: cómo correr local, env vars MiniMax, ejemplo curl al endpoint
+- [ ] Smoke E2E con 3 NITs reales de Santander que retornan output coherente
 
-- [ ] Storyboard de 5 slides: problema → solución → demo → impacto → viabilidad
-- [ ] Demo en vivo de 60-90 segundos
-- [ ] Q&A answer-prep para 5 preguntas probables del jurado
+### Calidad mínima
+
+- [ ] TypeScript strict, sin `any`
+- [ ] Validación Zod en input/output del endpoint
+- [ ] Tests unitarios mínimos en aggregator + tools
+- [ ] Sin secrets en commits
+- [ ] Output del LLM nunca alucinará NITs / valores que no estén en la respuesta del SECOP API real (los datos cuantitativos vienen SIEMPRE de tools, nunca del modelo)
 
 ---
 
@@ -595,7 +644,32 @@ Documento corto (~80 líneas) que TODO sub-agente lee al iniciar. Contiene:
 
 ---
 
-## 14. Recursos del proyecto
+## 14. Workflows individuales por integrante
+
+> Cada workflow es **autocontenido y copy-paste-ready**. Cada integrante abre su archivo y lo sigue paso a paso. Cada bloque tiene prompts completos para invocar Claude Code, skills/agents a usar, documentación obligatoria a revisar via Context7, y Definition of Done explícito.
+
+| Integrante | Track | Tiempo | Archivo |
+|---|---|---|---|
+| Nicolás | 🟦 Backend | 2h | [`workflows/01-nicolas-backend-2h.md`](workflows/01-nicolas-backend-2h.md) |
+| Julián | 🟦 Backend | 2h | [`workflows/02-julian-backend-2h.md`](workflows/02-julian-backend-2h.md) |
+| Paula | 🟧 Frontend | 1.5h | [`workflows/03-paula-frontend-90min.md`](workflows/03-paula-frontend-90min.md) |
+| Nathalia | 🟧 Frontend | 1.5h | [`workflows/04-nathalia-frontend-90min.md`](workflows/04-nathalia-frontend-90min.md) |
+
+### Sync points obligatorios
+
+| T+ | Quién | Qué |
+|---|---|---|
+| **T+15** | Backend (Nicolás+Julián) | Schemas Zod del payload acordados → Frontend los importa |
+| **T+30** | Todos | Status check rápido en chat: ¿bloqueador? |
+| **T+60** | Backend → Frontend | Endpoint `/audit` stable (aunque sea con stub) → Frontend hace primer fetch real |
+| **T+90** | Frontend (Paula+Nathalia) | Track frontend ENTREGA. Frontend pasa a smoke E2E con backend |
+| **T+120** | Todos | Smoke E2E completo · 3 NITs reales devuelven output coherente |
+
+Ver [`workflows/README.md`](workflows/README.md) para el índice y la coreografía completa.
+
+---
+
+## 15. Recursos del proyecto
 
 ### Reto del hackatón
 
