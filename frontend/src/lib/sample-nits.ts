@@ -11,19 +11,19 @@ export interface SampleNit {
 
 export const SAMPLE_NITS: readonly SampleNit[] = [
   {
-    nit: '890201213',
-    nombre: 'Alcaldía de Bucaramanga',
-    hint: 'capital · ~600k habitantes',
+    nit: '890201222',
+    nombre: 'Municipio de Bucaramanga',
+    hint: 'capital de Santander · 4.882 contratos',
   },
   {
     nit: '890501434',
-    nombre: 'Alcaldía de Floridablanca',
-    hint: 'área metropolitana',
+    nombre: 'Municipio de San José de Cúcuta',
+    hint: 'capital de Norte de Santander · 5.384 contratos',
   },
   {
     nit: '890205565',
-    nombre: 'Gobernación de Santander',
-    hint: 'gobierno departamental',
+    nombre: 'Instituto Financiero para el Desarrollo de Santander',
+    hint: 'IFinanciera · 70 contratos',
   },
 ] as const;
 
