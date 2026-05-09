@@ -66,6 +66,89 @@ Lo que el equipo ya domina y deployó del Day 1:
 
 ---
 
+## 2.5 ⚡ Infra Day 1 verificada en vivo (NO redeployar)
+
+> **Verificación SSH al server tikno realizada 2026-05-09**. Cualquier agente o sub-agente leyendo este documento DEBE asumir que la infraestructura siguiente ya está activa y NO debe intentar deployarla de nuevo.
+
+### Postgres 16 — BD `secop` (en server tikno via Coolify)
+
+| Tabla | Filas | Notas |
+|---|---|---|
+| `contratos` | **5,614,448** | Histórico 2015–2026 |
+| `contratos_2025` | **1,003,902** | Snapshot 2026-05-06 (= contenido del ZIP local) |
+| `sync_state` | 1 | Control ETL |
+
+Container Postgres: `roook084kg4owsgkcc8k08s8` (postgres:16-alpine).
+Acceso solo desde el server vía `docker exec`. Los agentes NO se conectan a Postgres directo — usan la API.
+
+Índices ya creados en `contratos_2025`:
+`pkey`, `nit`, `doc_prov`, `fecha_firma`, `valor`, `modalidad`, `estado`, `departamento`, `objeto_fts` (GIN tsvector spanish).
+
+### API REST en producción — `https://api-ronda2.tikno.pro`
+
+OpenAPI Swagger: `https://api-ronda2.tikno.pro/docs`
+Health: `https://api-ronda2.tikno.pro/health` → `{"status":"ok","db":true,"snapshot":"2026-05-06"}`
+
+**18 endpoints production-ready** que el orquestador y los auditores pueden consumir como tools sin más infra:
+
+```
+GET  /health                                              — liveness + DB ping + snapshot
+GET  /api/v1/stats/total                                  — counts globales
+GET  /api/v1/stats/columnas                               — schema 84 cols + nulidad
+GET  /api/v1/stats/anios                                  — distribución temporal
+GET  /api/v1/pyme/proporcion                              — % Pymes
+GET  /api/v1/departamentos/top                            — ranking por dept
+GET  /api/v1/departamentos/{nombre}                       — detalle dept
+GET  /api/v1/modalidades/top                              — ranking modalidad
+GET  /api/v1/modalidades/{modalidad}/contratos            — contratos por modalidad
+GET  /api/v1/entidades/top                                — ranking entidad
+GET  /api/v1/entidades/{nit}                              — detalle entidad
+GET  /api/v1/tipos/top                                    — ranking tipo contrato
+GET  /api/v1/anomalias/financieras                        — listado anomalías valor
+GET  /api/v1/anomalias/financieras/validar/{id_contrato}  — validación puntual ⭐
+GET  /api/v1/pareto/entidades                             — Pareto 7/80 ⭐
+GET  /api/v1/genero/brecha                                — brecha 40.5% ⭐
+GET  /api/v1/ambiental/total                              — cláusula ambiental ⭐
+GET  /api/v1/ambiental/anticipos                          — anticipos sospechosos ⭐
+```
+
+### Mapeo endpoint → señal de alerta
+
+| Endpoint | Auditor | Señal que dispara |
+|---|---|---|
+| `/api/v1/anomalias/financieras/validar/{id}` | Valor | S-03 outlier valor · S-04 redondeo |
+| `/api/v1/pareto/entidades` | Entidad | S-06 concentración Pareto 7/80 |
+| `/api/v1/genero/brecha` | Entidad | S-08 brecha género |
+| `/api/v1/ambiental/total` | Semántico | S-12 cláusula ambiental ausente |
+| `/api/v1/ambiental/anticipos` | Valor | S-05 anticipo > 50% |
+| `/api/v1/modalidades/{m}/contratos` | Modalidad | S-01 contratación directa con valor alto |
+| `/api/v1/entidades/{nit}` | Entidad | S-07 representante con muchos contratos |
+
+### Acceso al server (solo Nicolás durante Day 2)
+
+```bash
+ssh tikno@ssh.tikno.pro     # pass: tiknoserver  (NO commitear)
+# Desde dentro del server:
+docker exec roook084kg4owsgkcc8k08s8 psql -U postgres -d secop -c "..."
+```
+
+> ⚠️ Restricción para agentes: los **sub-agentes NO ejecutan SSH ni docker exec**. Solo el orquestador (con permission gate) puede pedir SSH como último recurso. Para 99% de los casos, los auditores hablan vía HTTP con `api-ronda2.tikno.pro`.
+
+### Cosas que NO hace falta hacer (TIME SAVERS)
+
+- ❌ Deployar el ZIP `SECOP_II_-_Contratos_Electrónicos_20260506.zip` (254MB) — ese CSV YA está cargado en `contratos_2025`.
+- ❌ Crear container Postgres nuevo — `roook084kg4owsgkcc8k08s8` ya está healthy.
+- ❌ Levantar FastAPI nuevo para datos SECOP — `api-ronda2.tikno.pro` ya hace todo.
+- ❌ Re-indexar — los 9 índices ya existen.
+- ❌ Generar OpenAPI spec — está en `/docs`.
+
+### Cosas que SÍ vamos a deployar nuevo en Coolify
+
+- ✅ Container del **orquestador GobIA** (Node/Bun + Claude Agent SDK).
+- ✅ Container del **frontend nuevo** (Next.js page del visor con score) — puede ir en el mismo dashboard existente como ruta nueva `/audit/[id]`, o como service separado `gobia-panel.tikno.pro`.
+
+---
+
 ## 3. Visión del Proyecto — GobIA Auditor
 
 ### One-liner
@@ -316,10 +399,203 @@ ANTHROPIC_BASE_URL=https://api.minimax.io/anthropic ruflo swarm init --topology 
 | D-07 | Señales de alerta = los 10 hallazgos validados de Day 1 (`INSIGHTS.md`) | Ya están validados con datos reales — gano tiempo y credibilidad en pitch |
 | D-08 | Output JSON estricto via Zod | Frontend depende del shape, jurado verá JSON en demo |
 | D-09 | MVP fallback: 2 auditores (Modalidad + Semántico) | Si no alcanza para 4 agentes, 2 ya cumplen el Entregable 1 |
+| D-10 | Metodología: **SDD brownfield + HDD por agente** (ver §12) | Brownfield porque la infra ya existe; HDD porque cada señal es una hipótesis testeable |
+| D-11 | Framework de specs: **OpenSpec** (carpetas `openspec/changes/<name>/`) | 5 min setup, integra nativo con Claude Code, compatible con SDD agents del repo `.claude/` |
+| D-12 | Reutilizar BD verificada en server tikno (§2.5) — **NO redeploy** | Ahorro de ~1.5h del timing de 3h |
 
 ---
 
-## 11. Recursos
+## 11. Metodología — SDD brownfield + HDD por agente
+
+### 12.1 ¿Por qué SDD (Spec-Driven Development)?
+
+En SDD la **especificación es el artefacto principal**, no el código. El código se deriva de la spec. Esto reduce drásticamente alucinaciones de los agentes IA y mantiene la fuente de verdad fuera del chat efímero.
+
+> *"Rather than treating AI coding agents as sophisticated autocomplete tools, SDD establishes specifications as the primary artifact of software development, with code becoming a generated output derived from these human-authored specifications."* — Augment Code, 2026.
+
+### 12.2 ¿Por qué BROWNFIELD?
+
+Greenfield SDD = construir desde cero. **Nuestro caso es brownfield**: ya tenemos infra (Postgres + API + dashboard + 18 endpoints). Cada nueva spec describe **incrementos** sobre lo existente, no reemplazos.
+
+> *"Brownfield SDD is categorically different from greenfield. Phase 1 involves reconstructing existing behavior before writing new specs."*
+
+**Implicación práctica**: cada `proposal.md` empieza con sección "Existing behavior reconstructed" antes de proponer el cambio.
+
+### 12.3 ¿Por qué HDD (Hypothesis-Driven Development) ENCIMA?
+
+HDD trata cada feature como **hipótesis testeable**. En GobIA Auditor encaja 1:1 con las señales de alerta:
+
+- **Hipótesis S-01**: "Si modalidad = directa AND valor > $500M AND objeto_del_contrato no menciona urgencia → riesgo > 0.7"
+- **Hipótesis S-03**: "Si valor > p99 histórico de la entidad → riesgo > 0.5"
+- **Hipótesis S-09**: "Si objeto contiene fragmentos vagos ('apoyo gestión', 'fortalecimiento institucional') → riesgo semántico > 0.4"
+
+Cada hipótesis se escribe en su `spec.md` con criterio de aceptación medible (true positive rate, false positive rate sobre los 20 contratos del eval).
+
+> Resultado: en el pitch de 5 min podemos decir *"nuestro detector tiene 75% de precisión sobre 20 contratos etiquetados"* en vez de *"el modelo dice que es sospechoso"*.
+
+### 12.4 Combinación SDD + HDD aplicada al proyecto
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ Por cada cambio (= un auditor o feature):                  │
+│                                                             │
+│  1. PROPOSAL  ── proposal.md                                │
+│     · WHY (problema concreto del SECOP)                     │
+│     · WHAT cambia (nuevo agente / nuevo endpoint)           │
+│     · BROWNFIELD: qué de lo existente reusa                 │
+│                                                             │
+│  2. HYPOTHESIS ── spec.md (BDD Given/When/Then)             │
+│     · Hipótesis testeable                                   │
+│     · Acceptance criteria con métrica (TPR, FPR, latencia)  │
+│     · Dataset de eval                                       │
+│                                                             │
+│  3. DESIGN    ── design.md                                  │
+│     · Arquitectura: qué tools llama, qué prompt usa         │
+│     · Schemas Zod input/output                              │
+│     · Rationale de pesos en el aggregator                   │
+│                                                             │
+│  4. TASKS     ── tasks.md                                   │
+│     · Atomizado < 30min por tarea                           │
+│     · Owner por tarea (Nicolás/Andre/Paula/Keren)           │
+│     · Dep order explícito                                   │
+│                                                             │
+│  5. APPLY     ── código (con TDD estricto: RED→GREEN→REFAC) │
+│     · Cada test está atado a una acceptance criterion      │
+│                                                             │
+│  6. VERIFY    ── HDD experiment                             │
+│     · Run sobre 20 contratos etiquetados                    │
+│     · Si TPR < umbral → vuelta a DESIGN, NO al código       │
+│                                                             │
+│  7. ARCHIVE   ── mover a openspec/archived/<name>/          │
+│     · Persiste la decisión y la evidencia del experimento   │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 12.5 Buenas prácticas (de la investigación 2026)
+
+| # | Práctica | Por qué |
+|---|---|---|
+| BP-01 | **Spec is the source of truth** — si cambia la idea, edita `spec.md` antes de tocar código | Evita drift |
+| BP-02 | **Restrict context to spec files** — el agente coder lee SOLO la spec del cambio activo | Reduce hallucinations 60-80% (reportado por OpenSpec) |
+| BP-03 | **Brownfield phase 0** — antes de escribir specs nuevas, reconstruir behavior existente como spec | Evita romper invariantes silenciosos |
+| BP-04 | **Living specs** — la spec se actualiza con cada PR | Greenfield-only specs se vuelven obsoletas en 2 semanas |
+| BP-05 | **HDD acceptance ≠ binary** — usar métricas (TPR/FPR, latencia, costo $) | Permite iterar pesos sin re-spec |
+| BP-06 | **Slash commands de Claude Code** — `/openspec:proposal`, `/openspec:apply`, `/openspec:archive` | Cero fricción para los 4 humanos del equipo |
+| BP-07 | **One change per folder** — cada feature = 1 carpeta `openspec/changes/<slug>/` | Permite paralelizar (Nicolás trabaja en `add-orchestrator/` mientras Andre en `add-auditor-modalidad/`) |
+| BP-08 | **Pre-flight checklist en `tasks.md`** — owner, time-box, dep, DoD | El AI agent (sdd-apply) lee y ejecuta sin preguntar |
+
+### 12.6 Cuándo NO usar SDD
+
+- Tareas <30 min de pure refactor (renombrar variable, mover archivo) — overhead no se paga.
+- Spike exploratorio donde el resultado no se va a mantener — usar branch `spike/*` y descartar.
+- Bug fix obvio con test ya existente — basta TDD pelado.
+
+> Para Day 2 (3h), aplicamos SDD/HDD **solo a los 2 auditores y al orquestador**. Tools, schemas y frontend van con TDD pelado.
+
+---
+
+## 12. Estructura OpenSpec del repo (a crear en Fase 0)
+
+```
+orquestador-minimax/
+├── CONTEXT.md                          # este archivo (handoff)
+├── README.md                           # quick start (a crear)
+├── openspec/
+│   ├── project.md                      # constitución del proyecto (lee TODO agente)
+│   ├── AGENTS.md                       # rules para agentes (.claude/) — ver BP-02
+│   ├── specs/                          # specs vivas (source of truth)
+│   │   ├── orchestrator/spec.md
+│   │   ├── auditor-modalidad/spec.md
+│   │   ├── auditor-semantico/spec.md
+│   │   └── aggregator/spec.md
+│   ├── changes/                        # cambios en curso (1 carpeta = 1 PR)
+│   │   ├── add-orchestrator/
+│   │   │   ├── proposal.md
+│   │   │   ├── design.md
+│   │   │   ├── tasks.md
+│   │   │   └── specs/orchestrator/spec.md   (delta sobre specs/orchestrator/)
+│   │   ├── add-auditor-modalidad/
+│   │   ├── add-auditor-semantico/
+│   │   ├── add-aggregator/
+│   │   └── add-frontend-visor/
+│   └── archived/                       # changes completados + evidencia HDD
+├── eval/
+│   ├── dataset.csv                     # 20 contratos etiquetados (ver §9 DoD)
+│   ├── runs/                           # outputs de cada eval-run
+│   └── README.md                       # cómo correr eval
+├── src/
+│   ├── orchestrator/
+│   ├── agents/
+│   │   ├── auditor-modalidad.ts
+│   │   ├── auditor-semantico.ts
+│   │   └── aggregator.ts
+│   ├── tools/                          # wrappers de los 18 endpoints SECOP
+│   ├── schemas/                        # Zod schemas (D-08)
+│   └── api/                            # endpoint POST /audit
+├── frontend/
+│   ├── app/audit/[id]/page.tsx
+│   └── components/{ScoreCard,AlertList,ContractDetail}.tsx
+└── tests/
+    ├── unit/
+    └── integration/
+```
+
+### 13.1 `openspec/project.md` — la constitución
+
+Documento corto (~80 líneas) que TODO sub-agente lee al iniciar. Contiene:
+- Stack non-negotiable (D-02)
+- Modelo único MiniMax M2.7 (D-03)
+- Endpoints SECOP disponibles (§2.5)
+- Restricciones del reto (§0)
+- Convenciones de código (TS strict, Zod, no try/catch silenciosos)
+
+### 13.2 Slash commands de Claude Code a usar
+
+| Comando | Quién | Cuándo |
+|---|---|---|
+| `/openspec:propose <name>` | Nicolás (Fase 1) | Crear nueva carpeta de cambio con scaffolding |
+| `/openspec:apply <name>` | Cada owner | Implementar tasks.md de su cambio |
+| `/openspec:archive <name>` | Nicolás (Fase 7) | Mover a archived/ + commit final |
+| `Skill("strict-tdd")` | Cada owner | Durante apply, para TDD RED→GREEN |
+| `Skill("judgment-day")` | Nicolás (Fase 7) | Cross-review adversarial pre-pitch |
+| `Agent(subagent_type="reviewer")` | Paula | Revisar cada PR antes de merge |
+
+### 13.3 Memoria compartida entre sesiones
+
+- **Engram**: persistencia de decisiones (memory IDs #214, #215, #220, #222, #223, #224 ya guardados).
+- **CONTEXT.md** (este archivo): single source of truth, en repo, leído por TODO agente al inicio.
+- **`openspec/changes/<name>/proposal.md`**: estado de cada cambio activo.
+
+> Si una sesión nueva de Claude Code se abre en este repo, debe correr: `mcp__engram__mem_search "orquestador-minimax"` + leer CONTEXT.md + listar `openspec/changes/`.
+
+---
+
+## 13. Recursos sobre la metodología
+
+### SDD (Spec-Driven Development)
+
+- **OpenSpec (framework recomendado)**: https://openspec.pro/ · GitHub https://github.com/Fission-AI/OpenSpec
+- **What Is Spec-Driven Development? (Augment Code, 2026)**: https://www.augmentcode.com/guides/what-is-spec-driven-development
+- **Best SDD Tools 2026**: https://www.augmentcode.com/tools/best-spec-driven-development-tools
+- **Comparativa OpenSpec vs Spec Kit (Martin Fowler)**: https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
+- **OpenSpec Deep Dive**: https://redreamality.com/garden/notes/openspec-guide/
+- **Enterprise SDD adoption (InfoQ)**: https://www.infoq.com/articles/enterprise-spec-driven-development/
+
+### HDD (Hypothesis-Driven Development)
+
+- **Practitioner's Guide (Alexander Cowan)**: https://www.alexandercowan.com/hypothesis-driven-development-practitioners-guide/
+- **HDD applied (Statsig)**: https://www.statsig.com/perspectives/hypothesisdrivendevelopment
+- **Harness DevOps Academy on HDD**: https://www.harness.io/harness-devops-academy/hypothesis-driven-development
+- **Context Engineering Practical Guide**: https://contextengineering.ai/blog/hypothesis-driven-development/
+
+### Claude Code + OpenSpec
+
+- **OpenSpec en Claude Code (GitHub README)**: https://github.com/Fission-AI/OpenSpec
+- **AI Agent Factory — SDD with Claude Code**: https://agentfactory.panaversity.org/docs/General-Agents-Foundations/spec-driven-development
+
+---
+
+## 14. Recursos del proyecto
 
 ### Reto del hackatón
 
