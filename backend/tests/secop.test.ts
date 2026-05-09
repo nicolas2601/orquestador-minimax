@@ -1,6 +1,11 @@
-import { describe, it, expect } from "bun:test";
+import { describe, it, expect, beforeEach } from "bun:test";
+import { clearCache } from "../src/tools/secop.js";
 
 const BASE = "https://api-ronda2.tikno.pro/api/v1";
+
+beforeEach(() => {
+  clearCache();
+});
 
 describe("SECOP tools", () => {
 

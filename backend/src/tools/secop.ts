@@ -58,6 +58,11 @@ interface CacheEntry<T> {
 const _cache = new Map<string, CacheEntry<unknown>>();
 const CACHE_TTL_MS = 60_000;
 
+// Exported for test isolation
+export function clearCache(): void {
+  _cache.clear();
+}
+
 function cacheGet<T>(key: string): T | undefined {
   const entry = _cache.get(key) as CacheEntry<T> | undefined;
   if (!entry) return undefined;
