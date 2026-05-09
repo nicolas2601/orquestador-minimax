@@ -1,25 +1,9 @@
-import type { Entidad, Signal } from "./types.js";
+import type { Signal, Entidad } from './types.js';
 
 export interface TraductorResult {
   que_pasa: string;
   que_significa: string;
 }
-
-export interface ClaudeClient {
-  messages: {
-    create(params: {
-      model: string;
-      max_tokens: number;
-      thinking?: { type: "adaptive" } | { type: "disabled" };
-      system: string;
-      messages: Array<{ role: string; content: string }>;
-    }): Promise<{
-      content: Array<{ type: "text"; text: string }>;
-    }>;
-  };
-}
-
-const DEFAULT_MODEL = "claude-opus-4-7";
 
 const SYSTEM_PROMPT = `Eres CLARA, un translator que convierte lenguaje técnico de contratación pública colombiana en español colombiano plano para ciudadanos comunes.
 
@@ -39,45 +23,84 @@ Ejemplos de traducción:
 - "Sobrecosto del 80% respecto al precio de mercado" → "Cobran 80% más caro de lo que debería costar"
 - "Contratista con vínculo político" → "Una empresa o persona que tiene lazos con políticos de la zona"`;
 
+function getSignalLabel(s: Signal): string {
+  if ('id' in s && 'nombre' in s) return s.nombre;
+  if ('tipo' in s) return s.tipo;
+  return 'Señal desconocida';
+}
+
+function getSignalSeverity(s: Signal): string {
+  if ('severity' in s) return s.severity;
+  if ('severidad' in s) return s.severidad;
+  return 'unknown';
+}
+
+function getSignalEvidence(s: Signal): string {
+  if ('evidencia' in s && typeof s.evidencia === 'string') return s.evidencia;
+  if ('evidencia' in s && typeof s.evidencia === 'object') return JSON.stringify(s.evidencia);
+  return '';
+}
+
+function getSignalDescripcion(s: Signal): string {
+  if ('descripcion' in s) return s.descripcion;
+  return '';
+}
+
 /**
  * Traduce señales técnicas de SECOP a español colombiano plano para ciudadanos.
- * @param args.entidad — Entidad pública analizada
- * @param args.signals — Señales técnicas detectadas (anomalías, patrones sospechosos)
- * @returns Texto explicativo en 2da persona, máximo 800 chars en que_pasa, 1000 en que_significa
+ * Soporta tanto SignalLegacy (con tipo/severidad/descripcion) como SignalCanonical (con id/nombre/evidencia/severity).
  */
 export async function traducir(
   args: { entidad: Entidad; signals: Signal[] },
-  client: ClaudeClient,
-  model = DEFAULT_MODEL
+  _client?: {
+    messages: {
+      create(params: {
+        model: string;
+        max_tokens: number;
+        system: string;
+        thinking?: { type: 'adaptive' } | { type: 'disabled' };
+        messages: Array<{ role: string; content: string }>;
+      }): Promise<{ content: Array<{ type: 'text'; text: string }> }>;
+    };
+  },
+  _model?: string,
 ): Promise<TraductorResult> {
   const { entidad, signals } = args;
 
   if (signals.length === 0) {
     return {
-      que_pasa: `Hasta ahora no se detectaron señales suspechosas en los contratos de ${entidad.nombre}.`,
-      que_significa: `Esto significa que los contratos revisados parecen estar en orden y no hay motivos aparentes para preocuparse por ahora.`,
+      que_pasa: `Hasta ahora no se detectaron señales sospechosas en los contratos de ${entidad.nombre}.`,
+      que_significa:
+        'Esto significa que los contratos revisados parecen estar en orden y no hay motivos aparentes para preocuparse por ahora.',
     };
   }
 
   const signalsText = signals
-    .map(
-      (s, i) =>
-        `Señal ${i + 1}: ${s.tipo} (severidad ${s.severidad}). ${s.descripcion}`
-    )
-    .join("\n");
+    .map((s, i) => {
+      const label = getSignalLabel(s);
+      const sev = getSignalSeverity(s);
+      const ev = getSignalEvidence(s);
+      const desc = getSignalDescripcion(s);
+      return `Señal ${i + 1}: ${label} (severidad ${sev}). ${desc} Evidencia: ${ev}`;
+    })
+    .join('\n');
 
-  const response = await client.messages.create({
-    model,
-    max_tokens: 2048,
-    system: SYSTEM_PROMPT,
-    messages: [
-      {
-        role: "user",
-        content: `Entidad: ${entidad.nombre} (${entidad.departamento})
+  // Try LLM path if client is provided
+  if (_client) {
+    try {
+      const model = _model ?? 'claude-sonnet-4-7';
+      const response = await _client.messages.create({
+        model,
+        max_tokens: 2048,
+        system: SYSTEM_PROMPT,
+        messages: [
+          {
+            role: 'user',
+            content: `Entidad: ${entidad.nombre} (${entidad.departamento})
 NIT: ${entidad.nit}
-Sector: ${entidad.sector}
+Sector: ${entidad.sector ?? 'N/A'}
 Total contratos: ${entidad.total_contratos}
-Valor total: $${entidad.valor_total.toLocaleString("es-CO")}
+Valor total: $${entidad.valor_total.toLocaleString('es-CO')}
 
 Señales detectadas:
 ${signalsText}
@@ -89,29 +112,44 @@ En 2da persona (tu), resume qué pasó. Sé concreto. Solo usa números de la ev
 
 2. QUÉ SIGNIFICA (máximo 1000 caracteres):
 En 2da persona, explica qué significa esto para el ciudadano. Sé directo.`,
-      },
-    ],
-  });
+          },
+        ],
+      });
 
-  const textBlocks = response.content.filter(
-    (b): b is { type: "text"; text: string } => b.type === "text"
-  );
-  const raw = textBlocks.map((b) => b.text).join("\n");
+      const textBlocks = response.content.filter(
+        (b): b is { type: 'text'; text: string } => b.type === 'text',
+      );
+      const raw = textBlocks.map((b) => b.text).join('\n');
 
-  // Parse the two sections
-  const quePasoMatch = raw.match(/QUE PASÓ:\s*([\s\S]*?)(?=QUÉ SIGNIFICA:|$)/i);
-  const queSignificaMatch = raw.match(/QUÉ SIGNIFICA:\s*([\s\S]*?)$/i);
+      const quePasoMatch = raw.match(/QUE PASÓ:\s*([\s\S]*?)(?=QUÉ SIGNIFICA:|$)/i);
+      const queSignificaMatch = raw.match(/QUÉ SIGNIFICA:\s*([\s\S]*?)$/i);
 
-  let que_pasa = quePasoMatch?.[1]?.trim() ?? raw.split("QUÉ SIGNIFICA")[0]?.trim() ?? "";
-  let que_significa =
-    queSignificaMatch?.[1]?.trim() ??
-    raw.split("QUÉ SIGNIFICA")[1]?.trim() ??
-    "";
+      let que_pasa =
+        quePasoMatch?.[1]?.trim() ?? raw.split('QUÉ SIGNIFICA')[0]?.trim() ?? '';
+      let que_significa =
+        queSignificaMatch?.[1]?.trim() ??
+        raw.split('QUÉ SIGNIFICA')[1]?.trim() ??
+        '';
 
-  // Truncate to hard limits
-  if (que_pasa.length > 800) que_pasa = que_pasa.slice(0, 797) + "...";
-  if (que_significa.length > 1000)
-    que_significa = que_significa.slice(0, 997) + "...";
+      if (que_pasa.length > 800) que_pasa = que_pasa.slice(0, 797) + '...';
+      if (que_significa.length > 1000) que_significa = que_significa.slice(0, 997) + '...';
+
+      if (que_pasa.length > 0) return { que_pasa, que_significa };
+    } catch {
+      // fall through to structured fallback
+    }
+  }
+
+  // Structured fallback without LLM
+  const severidadAlta = signals.filter((s) => getSignalSeverity(s) === 'alta').length;
+  const que_pasa = `Se detectaron ${signals.length} señal(es) en los contratos de ${entidad.nombre}${
+    severidadAlta > 0 ? ` — ${severidadAlta} de gravedad alta` : ''
+  }.`;
+
+  const que_significa =
+    signals.length === 1
+      ? `La señal detectada (${getSignalLabel(signals[0]!)}) sugiere posible irregularidad. Podés ejercer control ciudadano.`
+      : `Las ${signals.length} señales sugieren posibles irregularidades en la contratación. Ejercé tu derecho al control ciudadano.`;
 
   return { que_pasa, que_significa };
 }

@@ -61,3 +61,31 @@ export const ToolErrorSchema = z.object({
 });
 
 export type ToolError = z.infer<typeof ToolErrorSchema>;
+
+// ─── Audit request/response schemas ──────────────────────────────────────────
+
+export const AuditRequestSchema = z.union([
+  z.object({ nit_entidad: z.string() }),
+  z.object({ contract_id: z.string() }),
+]);
+
+export type AuditRequest = z.infer<typeof AuditRequestSchema>;
+
+export const AccionRecomendadaSchema = z.object({
+  titulo: z.string(),
+  descripcion: z.string(),
+  esfuerzo: z.enum(['bajo', 'medio', 'alto']),
+});
+
+export type AccionRecomendada = z.infer<typeof AccionRecomendadaSchema>;
+
+export const AuditResponseSchema = z.object({
+  signals: z.array(SignalSchema),
+  que_pasa: z.string(),
+  que_significa: z.string(),
+  que_podes_hacer: z.array(AccionRecomendadaSchema),
+  evidencia: z.array(ContratoResumidoSchema),
+  derecho_peticion_md: z.string(),
+});
+
+export type AuditResponse = z.infer<typeof AuditResponseSchema>;

@@ -109,7 +109,9 @@ export async function computeS2(nit: string): Promise<{ signal: Signal | null }>
 
   const top3 = contratistas_multi.slice(0, 3);
   const evidencia = top3
-    .map(c => `${c.nombre}: ${c.n_contratos} contratos, ${c.n_entidades} entidades`)
+    .map((c: { nombre: string; n_contratos: number; n_entidades: number }) =>
+      `${c.nombre}: ${c.n_contratos} contratos, ${c.n_entidades} entidades`,
+    )
     .join(' | ');
 
   return {
