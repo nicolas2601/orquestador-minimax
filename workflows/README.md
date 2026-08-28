@@ -44,7 +44,7 @@ T+120  ┴ BACKEND ENTREGA:
 
 ## Reglas globales (TODOS deben respetar)
 
-1. **NUNCA** committear con `agenciacreativalab@gmail.com`. Antes del primer commit:
+1. **NUNCA** committear con tu correo personal. Antes del primer commit:
    ```bash
    git config user.email "<TU_GITHUB_ID>+<TU_LOGIN>@users.noreply.github.com"
    git config user.name "<Tu Nombre>"

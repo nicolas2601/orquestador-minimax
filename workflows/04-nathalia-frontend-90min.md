@@ -14,7 +14,7 @@
 ```bash
 cd /home/nicolas/orquestador-minimax
 
-# 1. Git config (NUNCA agenciacreativalab)
+# 1. Git config (NUNCA tu correo personal)
 git config user.email "141141023+NathQuintero@users.noreply.github.com"
 git config user.name "Nathalia Quintero"
 git config user.email   # verificar
@@ -291,7 +291,7 @@ DoD final:
 - ❌ NO bouncy animations — el producto es serio (es plata pública)
 - ❌ NO emojis decorativos por todos lados — usalos solo en jerarquía (los 3 numeritos del CitizenOutput) y nada más
 - ❌ NO copys aspiracionales tipo "Empoderate con tu data" — directo y humano: "Te ayudamos a entender en qué se gasta tu plata"
-- ❌ NO commits con `agenciacreativalab` (Engram #226)
+- ❌ NO commits con tu correo personal (Engram #226)
 - ❌ NO desactives prefers-reduced-motion
 
 ## Checklist final (T+90)

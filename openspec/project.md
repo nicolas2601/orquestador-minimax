@@ -46,7 +46,7 @@ NO bajar temperature debajo de 1.0 — degrada el output según docs oficiales d
 4. **Errores tipados** (`Result<T, E>` o discriminated unions). NO `try/catch` silencioso.
 5. **Tests mínimos** en aggregator + tools. Strict TDD donde aplique (ver `Skill("strict-tdd")`).
 6. **Ningún secret en commits**. `.env` está en `.gitignore`. Solo `.env.example` con placeholders.
-7. **Commits con email noreply** del integrante. NUNCA `agenciacreativalab@gmail.com`. Formato: `<github_id>+<login>@users.noreply.github.com`.
+7. **Commits con email noreply** del integrante. NUNCA tu correo personal. Formato: `<github_id>+<login>@users.noreply.github.com`.
 8. **Co-authors en cada commit del equipo** cuando el cambio cruza tracks.
 
 ## Reglas de voz (output ciudadano)

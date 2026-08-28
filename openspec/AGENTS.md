@@ -14,7 +14,7 @@
 - [data-integrity] Datos cuantitativos SOLO de tools. El LLM NUNCA inventa números.
 - [voice] Output ciudadano en 2da persona, español plano colombiano. NO jerga.
 - [voice] Máx 800 chars `que_pasa`, 1000 chars `que_significa`.
-- [git] Email noreply del integrante en commits. NUNCA `agenciacreativalab@gmail.com`.
+- [git] Email noreply del integrante en commits. NUNCA tu correo personal.
 - [git] Cada integrante en SU branch (`feat/<nombre>-<scope>`). Merge por PR a main.
 - [secrets] `.env` jamás se commitea. Sólo `.env.example` con placeholders.
 - [openspec] Cualquier cambio sustantivo se documenta en `openspec/changes/<slug>/{proposal,tasks}.md` antes de codear.

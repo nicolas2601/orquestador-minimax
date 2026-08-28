@@ -14,7 +14,7 @@
 ```bash
 cd /home/nicolas/orquestador-minimax
 
-# 1. Git config (NUNCA agenciacreativalab)
+# 1. Git config (NUNCA tu correo personal)
 git config user.email "126021771+Andrejulian21@users.noreply.github.com"
 git config user.name "Julián"
 
@@ -281,7 +281,7 @@ Tests con mocks de Entidad + Signal[] stub.
 - ❌ NO inventes datos en los prompts del Traductor/Recomendador — solo trabajan con `signals[]` que viene del Analizador
 - ❌ NO uses jerga jurídica/financiera en outputs ciudadanos
 - ❌ NO copies plantillas de derecho de petición literal de la web — adaptalas para que tengan los datos REALES del contrato
-- ❌ NO commits con `agenciacreativalab` (Engram #226)
+- ❌ NO commits con tu correo personal (Engram #226)
 - ❌ NO bajes temperature debajo de 1.0
 - ❌ NO uses `try/catch` silencioso en tools — errores deben ser visibles para el orquestador
 

@@ -14,12 +14,12 @@
 ```bash
 cd /home/nicolas/orquestador-minimax
 
-# 1. Git config con email correcto (NUNCA agenciacreativalab)
+# 1. Git config con email correcto (NUNCA tu correo personal)
 git config user.email "148390091+nicolas2601@users.noreply.github.com"
 git config user.name "Nicolas Moreno"
 
 # 2. Verificar
-git config user.email   # debe imprimir el noreply, NO agenciacreativalab
+git config user.email   # debe imprimir el noreply, NO tu correo personal
 
 # 3. Env vars MiniMax (export en ~/.zshrc o .env local)
 export ANTHROPIC_BASE_URL="https://api.minimax.io/anthropic"
@@ -268,7 +268,7 @@ ANTES:
 - ❌ NO uses `any` en TS — strict mode siempre
 - ❌ NO inventes NITs ni valores; SIEMPRE vienen de tools de Julián
 - ❌ NO agregues telemetría / logging fancy en estas 2h — basta `console.log` con prefix `[orchestrator]`
-- ❌ NO commits con `agenciacreativalab` (regla global persistida en Engram #226)
+- ❌ NO commits con tu correo personal (regla global persistida en Engram #226)
 - ❌ NO bajes `temperature` de MiniMax debajo de 1.0 (degrada output según docs)
 - ❌ NO importés librerías que NO estén en `package.json` ya pactado
 

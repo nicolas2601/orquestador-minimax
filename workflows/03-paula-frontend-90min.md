@@ -15,7 +15,7 @@
 ```bash
 cd /home/nicolas/orquestador-minimax
 
-# 1. Git config (NUNCA agenciacreativalab)
+# 1. Git config (NUNCA tu correo personal)
 git config user.email "103215353+Paulasaah@users.noreply.github.com"
 git config user.name "Maria Paula Saavedra Martinez"
 git config user.email   # verificar
@@ -234,7 +234,7 @@ DoD final:
 - ❌ NO bloquees a Nathalia: si tu integración necesita un componente que no existe, hacé un stub funcional simple (`<pre>{JSON.stringify(data)}</pre>`) y migrás cuando ella entregue
 - ❌ NO uses `useEffect` con fetch sin AbortController (memory leak)
 - ❌ NO pongas el endpoint del backend hardcoded en código — leé de `process.env.NEXT_PUBLIC_API_URL`
-- ❌ NO commits con `agenciacreativalab` (Engram #226)
+- ❌ NO commits con tu correo personal (Engram #226)
 
 ## Checklist final (T+90)
 
